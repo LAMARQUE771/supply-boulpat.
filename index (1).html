@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Supply BoulPat — Pilotage production & achats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2a2118; --ink-soft:#6b5f4f; --paper:#faf7f0; --card:#ffffff;
+    --crust:#c8891f; --crust-deep:#a86e10; --crumb:#ece4d5; --line:#e2d9c8;
+    --ok:#3e7c5a; --ok-bg:#e7f1ea; --warn:#b98a1e; --warn-bg:#f8efd8;
+    --rupt:#b4472e; --rupt-bg:#f6e3dc;
+    --shadow:0 1px 2px rgba(42,33,24,.06),0 6px 20px rgba(42,33,24,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.45}
+  .mono{font-family:"Space Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1160px;margin:0 auto;padding:22px 20px 60px}
+
+  /* header */
+  header.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+    flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{width:40px;height:40px;border-radius:9px;background:var(--ink);color:var(--paper);
+    display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+  .mark span{transform:translateY(-1px)}
+  .brand h1{font-size:22px;letter-spacing:-.02em;margin:0;font-weight:700}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:var(--ink-soft)}
+  .demo-chip{font-size:11px;font-weight:600;color:var(--crust-deep);background:#fbf1dc;
+    border:1px solid #eddcb4;padding:5px 10px;border-radius:999px;white-space:nowrap}
+
+  /* controls */
+  .controls{display:grid;grid-template-columns:1.5fr .8fr .8fr 1.1fr;gap:14px;margin:18px 0 20px}
+  .ctl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+  .ctl label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--ink-soft);margin-bottom:8px}
+  .seg{display:flex;flex-wrap:wrap;gap:4px}
+  .seg button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;
+    color:var(--ink-soft);padding:6px 9px;border-radius:8px;cursor:pointer;transition:.12s}
+  .seg button:hover{border-color:var(--crust)}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .slider-row{display:flex;align-items:center;gap:10px}
+  input[type=range]{flex:1;accent-color:var(--crust)}
+  .slidv{font-weight:700;font-size:15px;min-width:44px;text-align:right}
+  .ctl .hint{font-size:11px;color:var(--ink-soft);margin-top:6px}
+
+  /* kpis */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);
+    position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--crust)}
+  .kpi.g::before{background:var(--ok)} .kpi.r::before{background:var(--rupt)}
+  .kpi .k-label{font-size:11.5px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .kpi .k-val{font-size:27px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+  .kpi .k-sub{font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+
+  /* main grid */
+  .grid{display:grid;grid-template-columns:1.35fr .9fr;gap:20px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  .panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+    padding:16px 18px 6px}
+  .panel-h h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .panel-h .sub{font-size:12px;color:var(--ink-soft)}
+
+  /* production ticket */
+  .ticket{padding:4px 10px 14px}
+  .trow{display:grid;grid-template-columns:1.5fr .7fr .7fr .8fr auto;gap:8px;align-items:center;
+    padding:11px 8px;border-bottom:1px dashed var(--crumb);cursor:pointer;border-radius:8px}
+  .trow:hover{background:#fbf8f1}
+  .trow.head{cursor:default;border-bottom:1px solid var(--line)}
+  .trow.head span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600}
+  .trow.sel{background:#fbf1dc;box-shadow:inset 0 0 0 1px #eddcb4}
+  .p-name{font-weight:600;font-size:13.5px}
+  .p-name small{display:block;font-weight:400;color:var(--ink-soft);font-size:11px}
+  .num{text-align:right;font-size:14px}
+  .prod{font-size:16px;font-weight:700}
+  .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;justify-self:end}
+  .tag.ok{color:var(--ok);background:var(--ok-bg)}
+  .tag.warn{color:var(--warn);background:var(--warn-bg)}
+  .tag.rupt{color:var(--rupt);background:var(--rupt-bg)}
+  .totrow{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 4px;
+    border-top:2px solid var(--ink);margin-top:4px}
+  .totrow .t-l{font-size:12px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .totrow .t-v{font-size:20px;font-weight:700}
+
+  /* chart + order */
+  .chart-wrap{padding:6px 14px 16px}
+  svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:16px;padding:0 18px 14px;font-size:11.5px;color:var(--ink-soft);flex-wrap:wrap}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  .order{padding:6px 8px 12px}
+  .orow{display:grid;grid-template-columns:1fr .7fr .9fr;gap:8px;align-items:center;padding:10px 10px;
+    border-bottom:1px dashed var(--crumb)}
+  .orow.head span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600}
+  .orow.head{border-bottom:1px solid var(--line)}
+  .o-name{font-weight:600;font-size:13px}
+  .o-need{text-align:right;font-size:13px}
+  .o-buy{text-align:right;font-size:13px;font-weight:700}
+  .o-buy small{font-weight:400;color:var(--ink-soft)}
+
+  footer{margin-top:26px;font-size:11.5px;color:var(--ink-soft);line-height:1.6}
+  footer b{color:var(--ink)}
+  .kbd{font-family:"Space Mono",monospace;background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px}
+
+  .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{font:inherit;font-size:12.5px;font-weight:600;background:var(--ink);color:var(--paper);
+    border:1px solid var(--ink);border-radius:9px;padding:8px 12px;cursor:pointer;transition:.12s}
+  .btn:hover{background:#3a2f22}
+  .reset{font-size:11.5px;color:var(--crust-deep);text-decoration:none;font-weight:600}
+  .reset:hover{text-decoration:underline}
+  @media (max-width:900px){
+    .controls{grid-template-columns:1fr 1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr}
+  }
+  @media (max-width:520px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .trow{grid-template-columns:1.4fr .7fr .8fr auto;}
+    .trow .col-moy{display:none}
+    .trow.head .col-moy{display:none}
+  }
+  :focus-visible{outline:2px solid var(--crust);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><span>◍</span></div>
+      <div>
+        <h1>Supply BoulPat</h1>
+        <p>Prévision de la demande, plan de production et commande matières — pour une boulangerie</p>
+      </div>
+    </div>
+    <div class="tools">
+      <span class="demo-chip" id="statusChip">Données réelles · Kaggle</span>
+      <button class="btn" id="csvBtn">⬆ Importer un CSV de caisse</button>
+      <a href="#" class="reset" id="resetData" style="display:none">↺ données démo</a>
+      <input type="file" id="csvInput" accept=".csv,text/csv" hidden>
+    </div>
+  </header>
+
+  <section class="controls" aria-label="Paramètres du jour">
+    <div class="ctl">
+      <label>Jour à produire</label>
+      <div class="seg" id="segDay"></div>
+    </div>
+    <div class="ctl">
+      <label>Météo prévue</label>
+      <div class="seg" id="segWeather">
+        <button data-v="beau" aria-pressed="true">☀️ Beau</button>
+        <button data-v="pluie" aria-pressed="false">🌧️ Pluie</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>Marché / événement local</label>
+      <div class="seg" id="segMarket">
+        <button data-v="non" aria-pressed="true">Non</button>
+        <button data-v="oui" aria-pressed="false">Oui</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label>Niveau de service</label>
+      <div class="slider-row">
+        <input type="range" id="service" min="90" max="115" step="1" value="105" aria-label="Niveau de service">
+        <span class="slidv mono" id="serviceVal">105%</span>
+      </div>
+      <div class="hint">Plus haut = moins de ruptures, plus d'invendus.</div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Indicateurs"></section>
+
+  <div class="grid">
+    <section class="panel" aria-label="Plan de production">
+      <div class="panel-h">
+        <h2>Plan de production du matin</h2>
+        <span class="sub" id="planDayLabel"></span>
+      </div>
+      <div class="ticket">
+        <div class="trow head">
+          <span>Produit</span>
+          <span class="num col-moy">Vente moy.</span>
+          <span class="num">Prévision</span>
+          <span class="num">À produire</span>
+          <span style="justify-self:end">Statut</span>
+        </div>
+        <div id="planRows"></div>
+        <div class="totrow">
+          <span class="t-l">Total à produire</span>
+          <span class="t-v mono" id="planTotal">—</span>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <section class="panel" aria-label="Prévision produit">
+        <div class="panel-h">
+          <h2 id="chartTitle">Prévision</h2>
+          <span class="sub">14 j + demain</span>
+        </div>
+        <div class="chart-wrap"><svg id="chart" viewBox="0 0 340 180" role="img" aria-label="Historique et prévision"></svg></div>
+        <div class="legend">
+          <span><i style="background:var(--crumb)"></i>Ventes passées</span>
+          <span><i style="background:var(--crust)"></i>Prévision</span>
+          <span><i style="background:var(--ink)"></i>À produire</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Commande matières">
+        <div class="panel-h">
+          <h2>Commande matières</h2>
+          <span class="sub">déduite du plan</span>
+        </div>
+        <div class="order">
+          <div class="orow head"><span>Ingrédient</span><span class="o-need">Besoin</span><span class="o-buy">À commander</span></div>
+          <div id="orderRows"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <b>Comment ça marche —</b> l'appli transforme l'historique de ventes en plan de production quotidien : prévision par produit (moyenne mobile + effet jour de semaine, météo, événement), quantité à produire selon le niveau de service visé, et commande matières qui en découle.<br>
+    Astuce : clique une ligne produit pour l'afficher dans le graphe. Les gains (invendus / ruptures évités) sont calculés face à une production « à plat » sans anticipation.<br>
+    <b>Sur données réelles —</b> vraie boulangerie française (<i>French bakery daily sales</i>, Kaggle · 234 005 tickets, 2021-2022). Le pic est le <b>dimanche</b> et l'été (juillet-août ×2). Brancher l'export de caisse d'une autre boulangerie = 5 min. — <i>Projet HESTIA · prévision simple et explicable.</i>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var DAYS=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+  // Données réelles — French bakery daily sales (Kaggle · matthieugimbert), 234 005 transactions 2021-2022
+  var P=[
+    {n:"Traditional Baguette", u:"pièce", base:196.8, px:1.2, ct:0.46, wf:[0.957,0.785,0.905,0.849,0.827,1.185,1.492], hist:[131,191,246,126,108,101,120,198,265,161,137,115,148,141], r:{farine:250,beurre:0,sucre:0,oeuf:0}},
+    {n:"Croissant", u:"pièce", base:49.8, px:1.1, ct:0.42, wf:[0.824,0.623,0.696,0.721,0.77,1.227,2.14], hist:[28,57,81,13,19,29,28,43,91,26,25,20,27,38], r:{farine:55,beurre:32,sucre:8,oeuf:0.1}},
+    {n:"Pain Au Chocolat", u:"pièce", base:42.4, px:1.2, ct:0.46, wf:[0.818,0.7,0.741,0.757,0.891,1.179,1.915], hist:[27,36,63,14,23,23,38,38,62,22,22,17,36,32], r:{farine:58,beurre:34,sucre:9,oeuf:0.1}},
+    {n:"Banette", u:"pièce", base:38.1, px:1.05, ct:0.4, wf:[0.955,0.828,0.876,0.943,0.89,1.138,1.37], hist:[22,25,38,30,17,30,30,30,30,30,30,22,30,30], r:{farine:250,beurre:0,sucre:0,oeuf:0}},
+    {n:"Baguette", u:"pièce", base:36.9, px:0.9, ct:0.34, wf:[0.943,0.852,0.824,0.855,0.906,1.148,1.472], hist:[25,34,47,20,11,34,12,28,36,18,34,23,30,35], r:{farine:240,beurre:0,sucre:0,oeuf:0}},
+    {n:"Cereal Baguette", u:"pièce", base:12.6, px:1.25, ct:0.47, wf:[0.998,0.875,0.942,0.925,0.904,1.096,1.26], hist:[5,5,8,11,4,6,8,7,10,8,13,3,0,14], r:{farine:250,beurre:0,sucre:0,oeuf:0}},
+    {n:"Special Bread", u:"pièce", base:9.2, px:2.4, ct:0.91, wf:[0.963,0.89,0.905,0.869,0.917,1.124,1.332], hist:[7,11,12,8,10,7,8,8,12,7,8,10,7,10], r:{farine:400,beurre:0,sucre:0,oeuf:0}}
+  ];
+
+  var state={ day:6, weather:"beau", market:"non", service:105, sel:0 };
+
+  function eur(x){ return (Math.round(x)).toLocaleString("fr-FR")+" €"; }
+  function n0(x){ return Math.round(x).toLocaleString("fr-FR"); }
+
+  function forecastFor(p,day){
+    var wf = state.weather==="pluie" ? 0.92 : 1.0;
+    var mf = state.market==="oui" ? 1.12 : 1.0;
+    return p.base * p.wf[day] * wf * mf;
+  }
+  function compute(){
+    var rows=P.map(function(p){
+      var f=forecastFor(p,state.day);
+      var prod=Math.round(f*(state.service/100));
+      var high=f*1.12, low=f*0.88;
+      var waste=Math.max(0,prod-f);           // invendus attendus (u)
+      var rupt =Math.max(0,f-prod);            // ruptures attendues (u)
+      // baseline naïf : produire la moyenne récente à plat
+      var baseProd=Math.round(p.hist.reduce(function(a,b){return a+b;},0)/p.hist.length);
+      var bWaste=Math.max(0,baseProd-f), bRupt=Math.max(0,f-baseProd);
+      var status = (rupt/f>0.05)?"rupt" : (waste/f>0.10)?"warn" : "ok";
+      return {p:p,f:f,prod:prod,high:high,low:low,waste:waste,rupt:rupt,
+              baseProd:baseProd,bWaste:bWaste,bRupt:bRupt,status:status};
+    });
+    return rows;
+  }
+
+  function render(){
+    var rows=compute();
+    // KPIs
+    var invSaved=0,ruptSaved=0,caSec=0,served=0,demand=0;
+    rows.forEach(function(r){
+      invSaved  += Math.max(0,(r.bWaste-r.waste))*r.p.ct;
+      ruptSaved += Math.max(0,(r.bRupt-r.rupt))*(r.p.px-r.p.ct);
+      caSec     += Math.min(r.prod,r.f)*r.p.px;
+      served    += Math.min(r.prod,r.f); demand += r.f;
+    });
+    var svc = demand? (served/demand*100) : 100;
+    var kpis=[
+      {c:"g",l:"Invendus évités",v:eur(invSaved),s:"vs production à plat"},
+      {c:"g",l:"Ruptures évitées",v:eur(ruptSaved),s:"marge récupérée"},
+      {c:"",l:"CA sécurisé",v:eur(caSec),s:"sur le plan du jour"},
+      {c:"",l:"Taux de service",v:Math.round(svc)+"%",s:"demande couverte"}
+    ];
+    document.getElementById("kpis").innerHTML=kpis.map(function(k){
+      return '<div class="kpi '+k.c+'"><div class="k-label">'+k.l+'</div>'+
+             '<div class="k-val mono">'+k.v+'</div><div class="k-sub">'+k.s+'</div></div>';
+    }).join("");
+
+    // plan
+    var tot=0;
+    document.getElementById("planRows").innerHTML=rows.map(function(r,i){
+      tot+=r.prod;
+      var tag = r.status==="ok"?'<span class="tag ok">Optimal</span>'
+              : r.status==="warn"?'<span class="tag warn">Risque invendus</span>'
+              : '<span class="tag rupt">Risque rupture</span>';
+      return '<div class="trow'+(i===state.sel?' sel':'')+'" data-i="'+i+'" tabindex="0" role="button" aria-pressed="'+(i===state.sel)+'">'+
+        '<div class="p-name">'+r.p.n+'<small>'+n0(r.p.px*100/100)+' — marge '+ (r.p.px-r.p.ct).toFixed(2).replace(".",",")+' €</small></div>'+
+        '<div class="num mono col-moy">'+n0(r.p.hist.reduce(function(a,b){return a+b;},0)/r.p.hist.length)+'</div>'+
+        '<div class="num mono">'+n0(r.f)+'</div>'+
+        '<div class="num prod mono">'+n0(r.prod)+'</div>'+ tag +'</div>';
+    }).join("");
+    document.getElementById("planTotal").textContent=n0(tot)+" pièces";
+
+    // ingrédients
+    var ing={farine:0,beurre:0,sucre:0,oeuf:0};
+    rows.forEach(function(r){ for(var k in ing){ ing[k]+=r.prod*(r.p.r[k]||0); } });
+    var order=[
+      {n:"Farine",     need:(ing.farine/1000), unit:"kg", pack:25, pn:"sac 25 kg"},
+      {n:"Beurre",     need:(ing.beurre/1000), unit:"kg", pack:1,  pn:"plaque 1 kg"},
+      {n:"Sucre",      need:(ing.sucre/1000),  unit:"kg", pack:5,  pn:"sac 5 kg"},
+      {n:"Œufs",       need:ing.oeuf,          unit:"u",  pack:30, pn:"plateau 30"}
+    ];
+    document.getElementById("orderRows").innerHTML=order.map(function(o){
+      var packs=Math.ceil(o.need/o.pack);
+      var needTxt = o.unit==="u" ? n0(o.need)+" u" : o.need.toFixed(1).replace(".",",")+" "+o.unit;
+      return '<div class="orow"><div class="o-name">'+o.n+'</div>'+
+        '<div class="o-need mono">'+needTxt+'</div>'+
+        '<div class="o-buy mono">'+packs+' <small>'+o.pn+'</small></div></div>';
+    }).join("");
+
+    document.getElementById("planDayLabel").textContent="Prévu pour "+fullDay(state.day)+
+      (state.weather==="pluie"?" · pluie":"")+(state.market==="oui"?" · marché":"");
+
+    drawChart(rows[state.sel]);
+    document.getElementById("chartTitle").textContent="Prévision — "+rows[state.sel].p.n;
+
+    // bind rows
+    Array.prototype.forEach.call(document.querySelectorAll(".trow[data-i]"),function(el){
+      el.addEventListener("click",function(){ state.sel=+el.dataset.i; render(); });
+      el.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();state.sel=+el.dataset.i;render();}});
+    });
+  }
+
+  function fullDay(d){ return ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"][d]; }
+
+  function drawChart(r){
+    var svg=document.getElementById("chart");
+    var W=340,H=180,pad=22,base=H-24,top=14;
+    var vals=r.p.hist.slice(), maxV=Math.max.apply(null,vals.concat([r.prod,r.f]))*1.12;
+    var n=vals.length, gap=4, bw=(W-pad*2-gap*(n))/(n+1);
+    function y(v){ return base-(v/maxV)*(base-top); }
+    var s='';
+    // barres historiques
+    for(var i=0;i<n;i++){
+      var x=pad+i*(bw+gap), h=base-y(vals[i]);
+      s+='<rect x="'+x.toFixed(1)+'" y="'+y(vals[i]).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1.5" fill="#ece4d5"/>';
+    }
+    // barre prévision (demain)
+    var xf=pad+n*(bw+gap), hf=base-y(r.f);
+    s+='<rect x="'+xf.toFixed(1)+'" y="'+y(r.f).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hf.toFixed(1)+'" rx="1.5" fill="#c8891f"/>';
+    // ligne "à produire"
+    var yp=y(r.prod);
+    s+='<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+yp.toFixed(1)+'" y2="'+yp.toFixed(1)+'" stroke="#2a2118" stroke-width="1.4" stroke-dasharray="4 3"/>';
+    s+='<text x="'+(W-pad)+'" y="'+(yp-4).toFixed(1)+'" text-anchor="end" font-size="9" font-family="Space Mono,monospace" fill="#2a2118">à produire '+n0(r.prod)+'</text>';
+    // axe base
+    s+='<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+base+'" y2="'+base+'" stroke="#e2d9c8" stroke-width="1"/>';
+    s+='<text x="'+xf.toFixed(1)+'" y="'+(base+11).toFixed(1)+'" text-anchor="middle" font-size="8.5" fill="#a86e10" font-weight="700">demain</text>';
+    svg.innerHTML=s;
+  }
+
+  // ---- controls wiring ----
+  var segDay=document.getElementById("segDay");
+  segDay.innerHTML=DAYS.map(function(d,i){return '<button data-v="'+i+'" aria-pressed="'+(i===state.day)+'">'+d+'</button>';}).join("");
+  function wireSeg(id,key,cast){
+    var el=document.getElementById(id);
+    el.addEventListener("click",function(e){
+      var b=e.target.closest("button"); if(!b)return;
+      state[key]=cast?cast(b.dataset.v):b.dataset.v;
+      Array.prototype.forEach.call(el.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed", x===b);});
+      render();
+    });
+  }
+  wireSeg("segDay","day",function(v){return +v;});
+  wireSeg("segWeather","weather");
+  wireSeg("segMarket","market");
+  var sv=document.getElementById("service");
+  sv.addEventListener("input",function(){ state.service=+sv.value; document.getElementById("serviceVal").textContent=sv.value+"%"; render(); });
+
+  // ---- Import CSV (format Kaggle ou export de caisse simple) ----
+  var DEMO_P = JSON.parse(JSON.stringify(P));
+  function recipeFor(name){
+    var u=(name||"").toUpperCase();
+    if(u.indexOf("CROISSANT")>=0) return {farine:55,beurre:32,sucre:8,oeuf:0.1};
+    if(u.indexOf("CHOCOLAT")>=0)  return {farine:58,beurre:34,sucre:9,oeuf:0.1};
+    if(u.indexOf("BRIOCHE")>=0)   return {farine:300,beurre:120,sucre:60,oeuf:2};
+    if(u.indexOf("BAGUETTE")>=0||u.indexOf("BANETTE")>=0||u.indexOf("PAIN")>=0||u.indexOf("BREAD")>=0)
+      return {farine:250,beurre:0,sucre:0,oeuf:0};
+    return {farine:220,beurre:0,sucre:0,oeuf:0};
+  }
+  function parseCSV(text){
+    var rows=[],row=[],cur="",q=false;
+    for(var i=0;i<text.length;i++){var c=text[i];
+      if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false;} else cur+=c; }
+      else { if(c==='"')q=true;
+        else if(c===",")row.push(cur),cur="";
+        else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur="";}
+        else if(c==="\r"){}
+        else cur+=c; } }
+    if(cur.length||row.length){row.push(cur);rows.push(row);}
+    return rows;
+  }
+  function parseDate(s){ s=(s||"").trim();
+    var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+    m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m)return new Date(+m[3],+m[2]-1,+m[1]);
+    var d=new Date(s); return isNaN(d)?null:d; }
+  function num(s){ return parseFloat(String(s==null?"":s).replace(",",".")); }
+  function price(s){ return parseFloat(String(s==null?"":s).replace("\u20ac","").replace(/\s/g,"").replace(",",".")); }
+  function buildFromRows(rows){
+    if(rows.length<2) return [];
+    var head=rows[0].map(function(h){return (h||"").toLowerCase().trim();});
+    function col(cands){for(var k=0;k<head.length;k++)for(var c=0;c<cands.length;c++)if(head[k].indexOf(cands[c])>=0)return k;return -1;}
+    var ci={date:col(["date"]),art:col(["article","produit","product","item","designation","désignation"]),
+            qty:col(["quantity","quantité","quantite","qty","qte"]),px:col(["unit_price","prix","price"])};
+    if(ci.date<0)ci.date=1; if(ci.art<0)ci.art=4; if(ci.qty<0)ci.qty=5; if(ci.px<0)ci.px=6;
+    var map={},skip={"COUPE":1,"ARTICLE":1,".":1};
+    for(var r=1;r<rows.length;r++){var row=rows[r]; if(!row||row.length<=ci.art)continue;
+      var art=(row[ci.art]||"").trim(); if(!art||skip[art.toUpperCase()])continue;
+      var d=parseDate(row[ci.date]); if(!d)continue;
+      var qv=num(row[ci.qty]); if(!(qv>0))continue;
+      var pv=price(row[ci.px]);
+      var key=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+      var o=map[art]||(map[art]={dates:{},keys:{},prices:[]});
+      o.dates[key]=(o.dates[key]||0)+qv; o.keys[key]=d.getTime(); if(pv>0)o.prices.push(pv);}
+    var arr=Object.keys(map).map(function(a){var o=map[a],t=0;for(var k in o.dates)t+=o.dates[k];return {a:a,t:t,o:o};});
+    arr.sort(function(x,y){return y.t-x.t;}); arr=arr.slice(0,7);
+    return arr.map(function(e){var o=e.o;
+      var keys=Object.keys(o.dates).sort(function(a,b){return o.keys[a]-o.keys[b];});
+      var vals=keys.map(function(k){return o.dates[k];});
+      var pos=vals.filter(function(v){return v>0;});
+      var base=pos.reduce(function(a,b){return a+b;},0)/(pos.length||1);
+      var ws={},wc={};
+      keys.forEach(function(k){var wd=(new Date(o.keys[k]).getDay()+6)%7; ws[wd]=(ws[wd]||0)+o.dates[k]; wc[wd]=(wc[wd]||0)+1;});
+      var wf=[];for(var w=0;w<7;w++)wf.push(wc[w]?ws[w]/wc[w]:base);
+      var ov=wf.reduce(function(a,b){return a+b;},0)/7; wf=wf.map(function(x){return +(x/ov).toFixed(3);});
+      var last14=vals.slice(-14).map(function(v){return Math.round(v);});
+      var pr=o.prices.slice().sort(function(a,b){return a-b;});
+      var px=pr.length?+pr[Math.floor(pr.length/2)].toFixed(2):1.2;
+      var nm=e.a.charAt(0).toUpperCase()+e.a.slice(1).toLowerCase();
+      return {n:nm,u:"pièce",base:+base.toFixed(1),px:px,ct:+(px*0.38).toFixed(2),wf:wf,hist:last14,r:recipeFor(e.a)};
+    });
+  }
+  var chip=document.getElementById("statusChip"), resetLink=document.getElementById("resetData"),
+      csvBtn=document.getElementById("csvBtn"), csvInput=document.getElementById("csvInput");
+  csvBtn.addEventListener("click",function(){csvInput.click();});
+  csvInput.addEventListener("change",function(e){
+    var file=e.target.files[0]; if(!file)return;
+    chip.textContent="Lecture de "+file.name+"…";
+    var rd=new FileReader();
+    rd.onload=function(){ try{
+        var np=buildFromRows(parseCSV(rd.result));
+        if(!np.length){ chip.textContent="Format non reconnu (colonnes date / article / quantité / prix)"; return; }
+        P=np; state.sel=0; state.day=6; chip.textContent="Vos données · "+file.name;
+        resetLink.style.display="inline"; render();
+      }catch(err){ chip.textContent="Impossible de lire ce fichier"; } };
+    rd.readAsText(file,"utf-8");
+    csvInput.value="";
+  });
+  resetLink.addEventListener("click",function(ev){ ev.preventDefault();
+    P=JSON.parse(JSON.stringify(DEMO_P)); state.sel=0; chip.textContent="Données réelles · Kaggle";
+    resetLink.style.display="none"; render(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
