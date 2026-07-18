@@ -2,7 +2,7 @@
 
 Application web qui transforme l'historique de ventes d'une boulangerie en **plan de production quotidien** et en **commande matières**. Objectif : moins d'invendus, moins de ruptures.
 
-**Démo en ligne :** _(à compléter après activation de GitHub Pages — voir plus bas)_
+**Démo en ligne :** https://lamarque771.github.io/supply-boulpat/
 `https://<votre-utilisateur>.github.io/supply-boulpat/`
 
 ---
