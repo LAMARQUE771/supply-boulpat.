@@ -40,5 +40,31 @@ Ouvrez simplement `index.html` dans un navigateur. Aucune installation, aucune d
 HTML / CSS / JavaScript **vanilla**, graphiques en SVG. Un seul fichier, zéro build, zéro framework.
 
 ---
+## Limites
+
+La prévision repose sur une moyenne mobile pondérée avec effets
+calendaires, pas sur un modèle appris. C'est un choix : sur un
+historique de boulangerie, l'écart de performance avec un modèle
+plus lourd est faible, et la logique reste lisible par le boulanger
+— qui doit pouvoir comprendre pourquoi l'outil lui annonce 180
+baguettes.
+
+Ce que l'appli ne sait pas faire :
+
+- **Les jours atypiques.** Fermeture exceptionnelle, jour férié
+  local, travaux devant la boutique : aucun historique ne les
+  annonce.
+- **Les produits à faible rotation.** En dessous de quelques ventes
+  par jour, le bruit dépasse le signal. L'outil les affiche mais la
+  prévision n'a pas de valeur.
+- **Le premier mois d'un nouveau produit.** Pas d'historique, pas
+  de prévision.
+
+Un déploiement réel se construirait sur l'export de caisse du
+commerce, avec un recalage mensuel et une phase de comparaison à
+l'estimation du boulanger avant de lui faire confiance.
+
+---
+
 
 *Réalisé par Benoît Lamarque — HESTIA Consulting · IA appliquée aux PME agroalimentaires.*
